@@ -82,10 +82,39 @@ export default function Pricing() {
 
   useEffect(() => {
     // Load usage data from session storage or API
-    const savedUsage = sessionStorage.getItem('usageData');
-    if (savedUsage) {
-      setUsageData(JSON.parse(savedUsage));
-    }
+    const loadUsageData = () => {
+      try {
+        const savedUsage = sessionStorage.getItem('usageData');
+        if (savedUsage) {
+          setUsageData(JSON.parse(savedUsage));
+        }
+      } catch (error) {
+        console.error('Error loading usage data:', error);
+        setUsageData({ simulations: 0, reports: 0, totalCost: 0 });
+      }
+    };
+
+    loadUsageData();
+
+    // Listen for storage changes from other tabs/components
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === 'usageData') {
+        loadUsageData();
+      }
+    };
+
+    // Listen for focus to refresh data when user comes back to tab
+    const handleFocus = () => {
+      loadUsageData();
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    window.addEventListener('focus', handleFocus);
+
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('focus', handleFocus);
+    };
   }, []);
 
   const formatCurrency = (value: number) => {

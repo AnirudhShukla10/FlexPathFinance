@@ -61,6 +61,13 @@ export default function Simulation() {
         variant: "destructive",
       });
     }
+
+    // Load existing simulation count from session storage
+    const savedUsage = sessionStorage.getItem('usageData');
+    if (savedUsage) {
+      const usageData = JSON.parse(savedUsage);
+      setSimulationCount(usageData.simulations || 0);
+    }
   }, []);
 
   // Calculated metrics based on params and financial data
@@ -101,18 +108,45 @@ export default function Simulation() {
     { label: "Marketing", value: params.marketingSpend / 12, color: "#ED64A6" },
   ];
 
+  const updateUsageData = (newSimulationCount: number, reportGenerated: boolean = false) => {
+    const savedUsage = sessionStorage.getItem('usageData');
+    const currentUsage = savedUsage ? JSON.parse(savedUsage) : { simulations: 0, reports: 0, totalCost: 0 };
+    
+    const simulationCost = 50; // ₹50 per simulation
+    const reportCost = 100;    // ₹100 per report
+    
+    const updatedUsage = {
+      simulations: newSimulationCount,
+      reports: reportGenerated ? currentUsage.reports + 1 : currentUsage.reports,
+      totalCost: (newSimulationCount * simulationCost) + (currentUsage.reports * reportCost) + (reportGenerated ? reportCost : 0)
+    };
+    
+    sessionStorage.setItem('usageData', JSON.stringify(updatedUsage));
+    return updatedUsage;
+  };
+
   const handleParamChange = (param: keyof SimulationParams, value: number[]) => {
     setParams(prev => ({ ...prev, [param]: value[0] }));
-    setSimulationCount(prev => prev + 1);
+    setSimulationCount(prev => {
+      const newCount = prev + 1;
+      updateUsageData(newCount);
+      return newCount;
+    });
   };
 
   const runSimulation = () => {
+    if (!isPlaying) {
+      setSimulationCount(prev => {
+        const newCount = prev + 1;
+        updateUsageData(newCount);
+        return newCount;
+      });
+    }
     setIsPlaying(!isPlaying);
-    setSimulationCount(prev => prev + 1);
     
     toast({
-      title: isPlaying ? "Simulation Paused" : "Simulation Running",
-      description: `Simulation #${simulationCount + 1} ${isPlaying ? 'paused' : 'started'}`,
+      title: isPlaying ? "Simulation Paused" : "Simulation Running", 
+      description: `Simulation #${simulationCount + (isPlaying ? 0 : 1)} ${isPlaying ? 'paused' : 'started'}`,
     });
   };
 
@@ -126,10 +160,11 @@ export default function Simulation() {
     });
     setIsPlaying(false);
     setSimulationCount(0);
+    updateUsageData(0);
     
     toast({
       title: "Simulation Reset",
-      description: "All parameters have been reset to default values",
+      description: "All parameters have been reset to default values. Usage counter reset.",
     });
   };
 
@@ -139,11 +174,14 @@ export default function Simulation() {
       description: "Your comprehensive financial report is being prepared...",
     });
     
+    // Update usage data to include report generation
+    updateUsageData(simulationCount, true);
+    
     // In a real implementation, this would trigger PDF generation
     setTimeout(() => {
       toast({
         title: "Report Generated!",
-        description: "Your financial analysis report is ready for download.",
+        description: "Your financial analysis report is ready for download. Usage updated!",
       });
     }, 2000);
   };
