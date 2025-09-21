@@ -28,8 +28,8 @@ const techStack = [
 ];
 
 const apiIntegrations = [
-  { name: "Finhub API", description: "Live stock market data", endpoint: "d37bkthr01qskrefgho0d37bkthr01qskrefghog" },
-  { name: "MarketAux API", description: "Financial news feed", endpoint: "HgiODqTnRZ02U7z1WMMJ4U9R8TvH3T1lg1jrBGOc" },
+  { name: "Finhub API", description: "Live stock market data", endpoint: "d37bkth**************" },
+  { name: "MarketAux API", description: "Financial news feed", endpoint: "HgiODqTnRZ0*******" },
   { name: "OpenAI API", description: "AI assistant conversations", endpoint: "sk-proj-vpBG7AH7C..." },
   { name: "AIML API", description: "Advanced AI capabilities", endpoint: "c638b794d0cf48e2..." },
   { name: "Stripe", description: "Payment processing", endpoint: "sk_test_51S9flnPN..." },
