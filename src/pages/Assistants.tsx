@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { openAIService, type ChatMessage } from "@/lib/openai-service";
 import { Navigation } from "@/components/ui/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -86,31 +87,38 @@ export default function Assistants() {
   });
   const [currentMessage, setCurrentMessage] = useState("");
   const [isTyping, setIsTyping] = useState(false);
+  const [isConnecting, setIsConnecting] = useState(false);
 
   const generateResponse = async (message: string, assistant: Assistant): Promise<string> => {
-    // Simulate AI response based on personality
-    await new Promise(resolve => setTimeout(resolve, 1500)); // Simulate thinking time
+    try {
+      // Convert current conversation to ChatMessage format for context
+      const conversationHistory: ChatMessage[] = (messages[assistant.id] || [])
+        .slice(-6) // Last 6 messages for context (3 exchanges)
+        .map(msg => ({
+          role: msg.sender === 'user' ? 'user' : 'assistant',
+          content: msg.text
+        }));
 
-    const responses: Record<string, string[]> = {
-      "tech-bro": [
-        `Dude, that's a solid question! 🔥 Here's the thing - we need to optimize your ${message.toLowerCase().includes('cost') ? 'cost structure' : 'revenue streams'}. Have you considered implementing automation? It's a game-changer for scalability!`,
-        `Yo! 💪 That's exactly the kind of thinking that separates winners from wannabes! Let me break this down for you with some serious data-driven insights...`,
-        `Boom! 🚀 I love where your head's at! This is totally doable with the right tech stack and growth strategy. Let's hack this problem together!`
-      ],
-      "financial-boss": [
-        `Based on the financial metrics I've analyzed, here's my assessment: ${message.toLowerCase().includes('profit') ? 'Your profit margins need immediate attention' : 'This requires careful cost-benefit analysis'}. Let me give you the hard numbers.`,
-        `I'll be direct with you - this situation requires decisive action. The data shows clear patterns that we cannot ignore. Here's what the numbers tell us...`,
-        `Your question indicates you understand the importance of financial discipline. Good. Now, let's examine the actual performance indicators and develop a concrete action plan.`
-      ],
-      "sweet-lady": [
-        `Oh, I completely understand your concern, honey! 💕 It's natural to feel this way when dealing with complex financial decisions. Let's take a step back and look at this holistically...`,
-        `You're asking such thoughtful questions! 🌟 That shows you really care about doing the right thing for your business. Let me share some gentle guidance that might help...`,
-        `I'm so proud of you for thinking through this carefully! 💖 Managing finances is challenging, but you're on the right track. Here's what I would suggest...`
-      ]
-    };
+      // Get response from OpenAI with conversation context
+      const response = await openAIService.generateResponse(
+        assistant.id,
+        message,
+        conversationHistory
+      );
 
-    const assistantResponses = responses[assistant.id] || responses["tech-bro"];
-    return assistantResponses[Math.floor(Math.random() * assistantResponses.length)];
+      return response;
+    } catch (error) {
+      console.error('Error generating AI response:', error);
+      
+      // Enhanced fallback responses that match personality
+      const fallbacks = {
+        "tech-bro": "Yo! 🤖 My AI brain is having some connectivity issues right now, but I'm still pumped to help you scale! The key is always thinking about optimization and growth metrics. Try asking again in a sec!",
+        "financial-boss": "I'm experiencing technical difficulties with my analysis systems. However, I can tell you that sound financial planning requires precise data and disciplined execution. Please try your question again for detailed guidance.",
+        "sweet-lady": "Oh dear, I'm having some technical troubles connecting to my AI systems right now 💕 But don't worry - the most important thing is to stay focused on your goals while being kind to yourself. Please try asking again!"
+      };
+      
+      return fallbacks[assistant.id] || "I'm experiencing technical difficulties. Please try again.";
+    }
   };
 
   const sendMessage = async () => {
@@ -134,6 +142,7 @@ export default function Assistants() {
 
     // Generate and add assistant response
     try {
+      setIsConnecting(true);
       const response = await generateResponse(currentMessage, activeAssistant);
       const assistantMessage: Message = {
         id: (Date.now() + 1).toString(),
@@ -148,9 +157,25 @@ export default function Assistants() {
           [activeAssistant.id]: [...(prev[activeAssistant.id] || []), assistantMessage]
         }));
         setIsTyping(false);
-      }, 500);
+        setIsConnecting(false);
+      }, 800);
     } catch (error) {
+      console.error('Error in sendMessage:', error);
       setIsTyping(false);
+      setIsConnecting(false);
+      
+      // Add error message to chat
+      const errorMessage: Message = {
+        id: (Date.now() + 1).toString(),
+        text: "I'm having trouble connecting right now. Please try again in a moment.",
+        sender: 'assistant',
+        timestamp: new Date()
+      };
+      
+      setMessages(prev => ({
+        ...prev,
+        [activeAssistant.id]: [...(prev[activeAssistant.id] || []), errorMessage]
+      }));
     }
   };
 
@@ -322,7 +347,7 @@ export default function Assistants() {
                       </motion.div>
                     ))}
                     
-                    {isTyping && (
+                    {(isTyping || isConnecting) && (
                       <motion.div
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
@@ -335,10 +360,17 @@ export default function Assistants() {
                             </AvatarFallback>
                           </Avatar>
                           <div className="bg-muted p-3 rounded-lg">
-                            <div className="flex space-x-1">
-                              <div className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce"></div>
-                              <div className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
-                              <div className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
+                            <div className="flex items-center space-x-2">
+                              <div className="flex space-x-1">
+                                <div className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce"></div>
+                                <div className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
+                                <div className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
+                              </div>
+                              {isConnecting && (
+                                <span className="text-xs text-muted-foreground">
+                                  OpenAI thinking...
+                                </span>
+                              )}
                             </div>
                           </div>
                         </div>
@@ -361,14 +393,14 @@ export default function Assistants() {
                   />
                   <Button 
                     onClick={sendMessage} 
-                    disabled={!currentMessage.trim() || isTyping}
+                    disabled={!currentMessage.trim() || isTyping || isConnecting}
                     variant="financial"
                   >
                     <Send className="h-4 w-4" />
                   </Button>
                 </div>
                 <p className="text-xs text-muted-foreground mt-2">
-                  Press Enter to send • Each assistant has a unique personality and expertise
+                  Press Enter to send • {isConnecting ? 'OpenAI is thinking...' : `Powered by OpenAI GPT-4 • ${openAIService.isConfigured() ? 'Connected' : 'Not configured'}`}
                 </p>
               </div>
             </Card>
