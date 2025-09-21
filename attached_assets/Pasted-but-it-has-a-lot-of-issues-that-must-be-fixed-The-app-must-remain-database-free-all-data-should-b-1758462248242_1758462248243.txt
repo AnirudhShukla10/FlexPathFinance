@@ -1,0 +1,68 @@
+but it has a lot of issues that must be fixed. The app must remain database-free → all data should be in-memory and user-provided only.
+
+🛠 Issues to Fix & Improvements to Make
+1. Pricing & Usage Page ❌
+
+Problem: Pricing & Usage does not update with the number of simulations run in the Financial Simulation Dashboard.
+
+Fix: Connect simulation usage count from the simulator page to the Pricing & Usage meter so it updates live after every simulation.
+
+2. Ugly Visual Sections ❌
+
+Problem: “Revenue vs Cost vs Profit” looks plain and boring.
+
+Problem: “Monthly Expense Breakdown” also looks dull.
+
+✅ Fix both with dynamic visuals:
+
+Line charts → show profit/revenue/expenses trends.
+
+Bar charts → compare costs (hiring, marketing, fixed, variable).
+
+Pie charts → expense breakdown percentages.
+
+Must use animated libraries (Chart.js, Recharts, Three.js) with smooth transitions.
+
+3. AI Assistants Too Robotic ❌
+
+Problem: AI assistants sound scripted and repetitive, e.g.
+
+“Yo! 💪 That’s exactly the kind of thinking that separates winners from wannabes!”
+
+✅ Fix:
+
+Connect assistants properly to OpenAI API with persona-specific system prompts.
+
+Make conversations dynamic, human-like, and natural.
+
+Add chat animations (typing indicator, smooth message entry).
+
+Personas should stay unique:
+
+Tech Bro → hype, startup-style
+
+Financial Boss → strict, numbers-first
+
+Sweet Lady → empathetic, supportive
+
+4. News Feed Not Redirectable ❌
+
+Problem: The MarketAux news feed scrolls inside the app but can’t be clicked.
+
+Fix: Make every news item clickable, redirecting the user to the original article link in a new tab.
+
+🎯 Deliverables
+
+✅ Pricing & Usage connected to simulation counter.
+
+✅ Replace ugly “Revenue vs Cost vs Profit” + “Monthly Expense Breakdown” with beautiful animated charts.
+
+✅ Assistants → fully powered by OpenAI, dynamic, persona-specific, natural conversations.
+
+✅ MarketAux news feed → clickable links that redirect to full articles.
+
+✅ Keep the app visually stunning with Framer Motion, Anime.js, Three.js.
+
+✅ No database — all data is in-memory and user-provided only.
+
+💡 In short: Fix the broken usage tracking, replace ugly visuals with stunning charts, make assistants truly dynamic with OpenAI, and make news items redirectable.
