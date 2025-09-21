@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Badge } from "@/components/ui/badge";
-import { FinancialChart3D } from "@/components/3d/FinancialChart3D";
+import { FinancialCharts } from "@/components/ui/financial-charts";
 import { toast } from "@/hooks/use-toast";
 import { 
   Download, 
@@ -94,18 +94,18 @@ export default function Simulation() {
 
   const metrics = calculateMetrics();
 
-  // Chart data for 3D visualizations
+  // Chart data for Recharts visualizations
   const revenueChartData = [
-    { label: "Revenue", value: metrics?.projectedRevenue || 0, color: "#FFD700" },
-    { label: "Costs", value: metrics?.totalMonthlyCosts || 0, color: "#FF6B6B" },
-    { label: "Profit", value: Math.max(0, metrics?.monthlyProfit || 0), color: "#4ECDC4" },
+    { name: "Revenue", value: metrics?.projectedRevenue || 0, color: "#22c55e" },
+    { name: "Costs", value: metrics?.totalMonthlyCosts || 0, color: "#ef4444" },
+    { name: "Profit", value: Math.max(0, metrics?.monthlyProfit || 0), color: "#3b82f6" },
   ];
 
   const expenseBreakdown = [
-    { label: "Fixed Costs", value: financialData?.fixedCosts || 0, color: "#FF9F43" },
-    { label: "Variable Costs", value: financialData?.variableCosts || 0, color: "#5A67D8" },
-    { label: "Salaries", value: metrics?.monthlySalaryCosts || 0, color: "#48BB78" },
-    { label: "Marketing", value: params.marketingSpend / 12, color: "#ED64A6" },
+    { name: "Fixed Costs", value: financialData?.fixedCosts || 0, color: "#f59e0b" },
+    { name: "Variable Costs", value: financialData?.variableCosts || 0, color: "#8b5cf6" },
+    { name: "Salaries", value: metrics?.monthlySalaryCosts || 0, color: "#10b981" },
+    { name: "Marketing", value: params.marketingSpend / 12, color: "#ec4899" },
   ];
 
   const updateUsageData = (newSimulationCount: number, reportGenerated: boolean = false) => {
@@ -431,32 +431,18 @@ export default function Simulation() {
           </motion.div>
         )}
 
-        {/* 3D Charts */}
+        {/* Beautiful Recharts Visualizations */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.3 }}
-          className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8"
+          className="mb-8"
         >
-          <Card className="financial-card">
-            <CardContent className="p-6">
-              <FinancialChart3D
-                data={revenueChartData}
-                type="bar"
-                title="Revenue vs Costs vs Profit"
-              />
-            </CardContent>
-          </Card>
-
-          <Card className="financial-card">
-            <CardContent className="p-6">
-              <FinancialChart3D
-                data={expenseBreakdown}
-                type="pie"
-                title="Monthly Expense Breakdown"
-              />
-            </CardContent>
-          </Card>
+          <FinancialCharts
+            revenueData={revenueChartData}
+            expenseData={expenseBreakdown}
+            className="space-y-8"
+          />
         </motion.div>
 
         {/* Additional Insights */}
