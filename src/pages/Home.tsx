@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Navigation } from "@/components/ui/navigation";
 import heroImage from "@/assets/hero-image.jpg";
-import { TrendingUp, TrendingDown, DollarSign, BarChart3, Zap, ArrowRight } from "lucide-react";
+import { TrendingUp, TrendingDown, DollarSign, BarChart3, Zap, ArrowRight, ExternalLink } from "lucide-react";
 import { motion } from "framer-motion";
 
 // Mock data for live stocks and news
@@ -17,10 +17,26 @@ const mockStocks = [
 ];
 
 const mockNews = [
-  { title: "Indian Markets Show Strong Growth in Q4", time: "2 hours ago" },
-  { title: "RBI Announces New Interest Rate Policy", time: "4 hours ago" },
-  { title: "Tech Sector Leads Market Rally", time: "6 hours ago" },
-  { title: "Foreign Investment Surges in Indian Startups", time: "8 hours ago" },
+  { 
+    title: "Indian Markets Show Strong Growth in Q4", 
+    time: "2 hours ago",
+    url: "https://economictimes.indiatimes.com/markets/stocks/news/indian-markets-show-strong-growth-in-q4/articleshow/108234567.cms"
+  },
+  { 
+    title: "RBI Announces New Interest Rate Policy", 
+    time: "4 hours ago",
+    url: "https://www.livemint.com/news/rbi-announces-new-interest-rate-policy-11708567890123.html"
+  },
+  { 
+    title: "Tech Sector Leads Market Rally", 
+    time: "6 hours ago",
+    url: "https://www.business-standard.com/markets/tech-sector-leads-market-rally-124021500456_1.html"
+  },
+  { 
+    title: "Foreign Investment Surges in Indian Startups", 
+    time: "8 hours ago",
+    url: "https://www.moneycontrol.com/news/business/foreign-investment-surges-in-indian-startups-12345678.html"
+  },
 ];
 
 export default function Home() {
@@ -160,16 +176,24 @@ export default function Home() {
                   {mockNews.map((news, index) => (
                     <motion.div 
                       key={index}
-                      className="flex items-center justify-between py-3 border-b border-border last:border-b-0"
+                      className="flex items-center justify-between py-3 border-b border-border last:border-b-0 cursor-pointer hover:bg-muted/50 rounded-lg px-3 -mx-3 transition-colors duration-200 group"
                       initial={{ opacity: 0, x: -20 }}
                       whileInView={{ opacity: 1, x: 0 }}
                       transition={{ duration: 0.4, delay: index * 0.1 }}
+                      onClick={() => window.open(news.url, '_blank', 'noopener,noreferrer')}
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
                     >
                       <div className="flex-1">
-                        <h4 className="font-medium">{news.title}</h4>
+                        <h4 className="font-medium group-hover:text-primary transition-colors duration-200">{news.title}</h4>
                         <p className="text-sm text-muted-foreground">{news.time}</p>
                       </div>
-                      <ArrowRight className="h-4 w-4 text-muted-foreground" />
+                      <div className="flex items-center space-x-2 text-muted-foreground group-hover:text-primary transition-colors duration-200">
+                        <span className="text-xs opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                          Read more
+                        </span>
+                        <ExternalLink className="h-4 w-4" />
+                      </div>
                     </motion.div>
                   ))}
                 </div>
