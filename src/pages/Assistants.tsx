@@ -1,445 +1,381 @@
-import { useState } from "react";
-import { openAIService, type ChatMessage } from "@/lib/openai-service";
-import { Navigation } from "@/components/ui/navigation";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Send, MessageSquare, Zap, TrendingUp, Heart } from "lucide-react";
+import { Navigation } from "@/components/ui/navigation";
 import { motion } from "framer-motion";
+import {
+  MessageCircle,
+  Zap,
+  Users,
+  Brain,
+  Send,
+  Bot,
+  TrendingUp,
+  DollarSign,
+  Heart
+} from "lucide-react";
 
-interface Message {
-  id: string;
-  text: string;
-  sender: 'user' | 'assistant';
-  timestamp: Date;
-}
-
-interface Assistant {
-  id: string;
-  name: string;
-  emoji: string;
-  personality: string;
-  description: string;
-  color: string;
-  expertise: string[];
-}
-
-const assistants: Assistant[] = [
-  {
-    id: "tech-bro",
-    name: "Alex Tech",
-    emoji: "🧑‍💻",
-    personality: "Technical & Energetic",
-    description: "The tech-savvy hustler who's all about scaling, optimization, and growth hacking your way to success!",
-    color: "chart-1",
-    expertise: ["Scalability", "Tech Solutions", "Growth Hacking", "Automation", "Performance"]
-  },
-  {
-    id: "financial-boss",
-    name: "Margaret Stone",
-    emoji: "💼",
-    personality: "Strict & Number-Focused",
-    description: "The no-nonsense financial expert who cuts through the fluff and focuses on what really matters: the numbers.",
-    color: "chart-2",
-    expertise: ["Financial Analysis", "Risk Management", "Cost Control", "ROI Optimization", "Budget Planning"]
-  },
-  {
-    id: "sweet-lady",
-    name: "Sofia Heart",
-    emoji: "🌸",
-    personality: "Empathetic & Advisory",
-    description: "The caring advisor who understands the human side of business and helps you make balanced decisions.",
-    color: "chart-3",
-    expertise: ["Strategic Planning", "Team Management", "Work-Life Balance", "Sustainable Growth", "Leadership"]
-  }
-];
-
-export default function Assistants() {
-  const [activeAssistant, setActiveAssistant] = useState<Assistant>(assistants[0]);
-  const [messages, setMessages] = useState<Record<string, Message[]>>({
-    "tech-bro": [
-      {
-        id: "1",
-        text: "Hey there! 🚀 Ready to optimize your financial game? Let's talk growth metrics, scaling strategies, and how to 10x your revenue! What's your biggest challenge right now?",
-        sender: "assistant",
-        timestamp: new Date()
-      }
-    ],
-    "financial-boss": [
-      {
-        id: "1",
-        text: "Good day. I'm here to analyze your financial data with precision. No sugar-coating, just facts and actionable insights. Show me your numbers, and I'll tell you exactly where you stand and what needs to be done.",
-        sender: "assistant",
-        timestamp: new Date()
-      }
-    ],
-    "sweet-lady": [
-      {
-        id: "1",
-        text: "Hello, dear! 💕 I'm so glad you're here. Managing finances can be overwhelming, but remember - every successful business started somewhere. Let's work together to find solutions that work for both your business and your peace of mind. How are you feeling about your current situation?",
-        sender: "assistant",
-        timestamp: new Date()
-      }
-    ]
-  });
-  const [currentMessage, setCurrentMessage] = useState("");
+const AssistantsPage = () => {
+  const [selectedAssistant, setSelectedAssistant] = useState<string | null>(null);
+  const [messages, setMessages] = useState<Array<{sender: string, text: string}>>([]);
+  const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
-  const [isConnecting, setIsConnecting] = useState(false);
+  const [apiStatus, setApiStatus] = useState<'checking' | 'connected' | 'error'>('connected');
 
-  const generateResponse = async (message: string, assistant: Assistant): Promise<string> => {
-    try {
-      // Convert current conversation to ChatMessage format for context
-      const conversationHistory: ChatMessage[] = (messages[assistant.id] || [])
-        .slice(-6) // Last 6 messages for context (3 exchanges)
-        .map(msg => ({
-          role: msg.sender === 'user' ? 'user' : 'assistant',
-          content: msg.text
-        }));
+  const assistants = [
+    {
+      id: "tech-bro",
+      name: "Alex Tech",
+      description: "Your startup growth hacker",
+      subtitle: "Scaling & Optimization Expert",
+      icon: TrendingUp,
+      color: "from-blue-500 to-cyan-400",
+      bgColor: "bg-blue-500/10",
+      textColor: "text-blue-600",
+      borderColor: "border-blue-200",
+    },
+    {
+      id: "financial-boss",
+      name: "Margaret Stone",
+      description: "Strict CFO & financial expert",
+      subtitle: "Data-Driven Financial Analysis",
+      icon: DollarSign,
+      color: "from-emerald-500 to-teal-400",
+      bgColor: "bg-emerald-500/10",
+      textColor: "text-emerald-600",
+      borderColor: "border-emerald-200",
+    },
+    {
+      id: "sweet-lady",
+      name: "Sofia Heart",
+      description: "Empathetic leadership coach",
+      subtitle: "Human-Centered Business Growth",
+      icon: Heart,
+      color: "from-pink-500 to-rose-400",
+      bgColor: "bg-pink-500/10",
+      textColor: "text-pink-600",
+      borderColor: "border-pink-200",
+    },
+  ];
 
-      // Get response from OpenAI with conversation context
-      const response = await openAIService.generateResponse(
-        assistant.id,
-        message,
-        conversationHistory
-      );
+  const ASSISTANT_PERSONAS = {
+    "tech-bro": `You are Alex Tech, a tech-savvy entrepreneur and growth hacker. Your personality is energetic and enthusiastic about technology and scaling. Use startup lingo naturally, focus on optimization and growth metrics. Speak with confidence but give actionable advice. Keep responses conversational, 2-3 sentences, always relating advice back to growth and scalability.`,
 
-      return response;
-    } catch (error) {
-      console.error('Error generating AI response:', error);
-      
-      // Enhanced fallback responses that match personality
-      const fallbacks = {
-        "tech-bro": "Yo! 🤖 My AI brain is having some connectivity issues right now, but I'm still pumped to help you scale! The key is always thinking about optimization and growth metrics. Try asking again in a sec!",
-        "financial-boss": "I'm experiencing technical difficulties with my analysis systems. However, I can tell you that sound financial planning requires precise data and disciplined execution. Please try your question again for detailed guidance.",
-        "sweet-lady": "Oh dear, I'm having some technical troubles connecting to my AI systems right now 💕 But don't worry - the most important thing is to stay focused on your goals while being kind to yourself. Please try asking again!"
-      };
-      
-      return fallbacks[assistant.id] || "I'm experiencing technical difficulties. Please try again.";
+    "financial-boss": `You are Margaret Stone, a strict and experienced financial expert. Be direct, no-nonsense, focused on numbers and facts. Speak formally and professionally. Cut through emotional fluff and focus on hard data. Provide precise, analytical insights. Reference specific metrics, ROI, and financial ratios. Be authoritative but helpful. Focus on risk management, cost control, and financial discipline. Keep responses concise and actionable, 2-3 sentences.`,
+
+    "sweet-lady": `You are Sofia Heart, a caring and empathetic business advisor. Be warm, understanding, and supportive. Acknowledge the emotional and human side of business decisions. Use gentle, encouraging language. Show empathy for stress and challenges. Focus on sustainable, balanced growth and work-life balance. Speak like a wise, caring mentor. Use inclusive language and positive reinforcement. Keep responses warm but professional, 2-3 sentences.`
+  };
+
+  const callOpenAI = async (assistantId: string, userMessage: string) => {
+    const apiKey = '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';
+    const systemPrompt = ASSISTANT_PERSONAS[assistantId as keyof typeof ASSISTANT_PERSONAS];
+
+    const messages = [
+      { role: 'system', content: systemPrompt },
+      { role: 'user', content: userMessage }
+    ];
+
+    const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'llama-3.3-70b-versatile',
+        messages: messages,
+        max_tokens: 200,
+        temperature: 0.8,
+      }),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      if (response.status === 429) {
+        throw new Error('Groq rate limit exceeded. Please wait a moment and try again.');
+      }
+      throw new Error(`Groq API error: ${response.status} - ${errorData.error?.message || 'Unknown error'}`);
     }
+
+    const data = await response.json();
+    return data.choices[0].message.content.trim();
   };
 
   const sendMessage = async () => {
-    if (!currentMessage.trim()) return;
+    if (!input.trim() || !selectedAssistant || isTyping) return;
 
-    const userMessage: Message = {
-      id: Date.now().toString(),
-      text: currentMessage,
-      sender: 'user',
-      timestamp: new Date()
-    };
+    const userMessage = { sender: "user", text: input.trim() };
+    const currentInput = input.trim();
 
-    // Add user message
-    setMessages(prev => ({
-      ...prev,
-      [activeAssistant.id]: [...(prev[activeAssistant.id] || []), userMessage]
-    }));
-
-    setCurrentMessage("");
+    setMessages(prev => [...prev, userMessage]);
+    setInput("");
     setIsTyping(true);
 
-    // Generate and add assistant response
     try {
-      setIsConnecting(true);
-      const response = await generateResponse(currentMessage, activeAssistant);
-      const assistantMessage: Message = {
-        id: (Date.now() + 1).toString(),
-        text: response,
-        sender: 'assistant',
-        timestamp: new Date()
-      };
-
-      setTimeout(() => {
-        setMessages(prev => ({
-          ...prev,
-          [activeAssistant.id]: [...(prev[activeAssistant.id] || []), assistantMessage]
-        }));
-        setIsTyping(false);
-        setIsConnecting(false);
-      }, 800);
+      const response = await callOpenAI(selectedAssistant, currentInput);
+      setMessages(prev => [...prev, { sender: "assistant", text: response }]);
+      setApiStatus('connected');
     } catch (error) {
-      console.error('Error in sendMessage:', error);
-      setIsTyping(false);
-      setIsConnecting(false);
-      
-      // Add error message to chat
-      const errorMessage: Message = {
-        id: (Date.now() + 1).toString(),
-        text: "I'm having trouble connecting right now. Please try again in a moment.",
-        sender: 'assistant',
-        timestamp: new Date()
+      console.error('Groq API error:', error);
+      setApiStatus('error');
+
+      const fallbacks = {
+        "tech-bro": "API connection issue! But let's focus on growth and optimization strategies. What specific growth challenge are you facing?",
+        "financial-boss": "Technical difficulties detected. However, focus on cost analysis, ROI tracking, and financial discipline. What are your specific financial metrics?",
+        "sweet-lady": "I'm having connectivity issues, but remember, every challenge is a learning opportunity. How can I support you today?"
       };
-      
-      setMessages(prev => ({
-        ...prev,
-        [activeAssistant.id]: [...(prev[activeAssistant.id] || []), errorMessage]
-      }));
+
+      const fallbackMessage = fallbacks[selectedAssistant as keyof typeof fallbacks] ||
+          `Sorry, I'm having technical difficulties. Error: ${error instanceof Error ? error.message : 'Unknown error'}`;
+
+      setMessages(prev => [...prev, { sender: "assistant", text: fallbackMessage }]);
+    } finally {
+      setIsTyping(false);
     }
   };
 
-  const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      sendMessage();
-    }
-  };
-
-  const switchAssistant = (assistant: Assistant) => {
-    setActiveAssistant(assistant);
-    // Initialize conversation if it doesn't exist
-    if (!messages[assistant.id]) {
-      setMessages(prev => ({
-        ...prev,
-        [assistant.id]: [
-          {
-            id: "1",
-            text: assistant.id === "tech-bro" 
-              ? "Hey there! 🚀 Ready to optimize your financial game? Let's talk growth metrics, scaling strategies, and how to 10x your revenue! What's your biggest challenge right now?"
-              : assistant.id === "financial-boss"
-              ? "Good day. I'm here to analyze your financial data with precision. No sugar-coating, just facts and actionable insights. Show me your numbers, and I'll tell you exactly where you stand and what needs to be done."
-              : "Hello, dear! 💕 I'm so glad you're here. Managing finances can be overwhelming, but remember - every successful business started somewhere. Let's work together to find solutions that work for both your business and your peace of mind. How are you feeling about your current situation?",
-            sender: "assistant",
-            timestamp: new Date()
-          }
-        ]
-      }));
+  const getStatusInfo = () => {
+    switch (apiStatus) {
+      case 'connected': return { text: 'Connected', color: 'text-success', icon: '✓' };
+      case 'error': return { text: 'API Error', color: 'text-destructive', icon: '✗' };
+      default: return { text: 'Checking...', color: 'text-muted-foreground', icon: '○' };
     }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-hero">
-      <Navigation />
-      
-      <div className="container mx-auto px-6 py-8">
-        {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="text-center mb-8"
-        >
-          <h1 className="text-4xl md:text-5xl font-bold mb-4 gradient-text">
-            AI Financial Assistants
-          </h1>
-          <p className="text-xl text-muted-foreground max-w-3xl mx-auto">
-            Get personalized financial advice from three unique AI personalities, each with their own expertise and approach
-          </p>
-        </motion.div>
+      <div className="min-h-screen bg-gradient-hero">
+        <Navigation />
 
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 max-w-7xl mx-auto">
-          {/* Assistant Selection Sidebar */}
+        <div className="container mx-auto px-6 py-8">
+          {/* Header */}
           <motion.div
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.6, delay: 0.1 }}
-            className="lg:col-span-1"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6 }}
+              className="text-center mb-12"
           >
-            <Card className="financial-card">
-              <CardHeader>
-                <CardTitle className="text-lg">Choose Your Advisor</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {assistants.map((assistant) => (
+            <h1 className="text-4xl md:text-5xl font-bold mb-4 gradient-text">
+              AI Business Assistants
+            </h1>
+            <p className="text-xl text-muted-foreground mb-6">
+              Groq-powered financial advisors with distinct perspectives
+            </p>
+
+            <div className="flex items-center justify-center space-x-4">
+              <Badge variant="outline" className="text-sm px-3 py-1">
+                <Brain className="h-3 w-3 mr-1" />
+                Powered by Groq Llama-3.3-70B
+              </Badge>
+              <Badge
+                  variant={apiStatus === 'connected' ? 'default' : apiStatus === 'error' ? 'destructive' : 'secondary'}
+                  className="text-sm px-3 py-1"
+              >
+                {getStatusInfo().icon} {getStatusInfo().text}
+              </Badge>
+            </div>
+          </motion.div>
+
+          {/* Assistant Selection Cards */}
+          <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.1 }}
+              className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8"
+          >
+            {assistants.map((assistant, index) => {
+              const IconComponent = assistant.icon;
+              const isSelected = selectedAssistant === assistant.id;
+
+              return (
                   <motion.div
-                    key={assistant.id}
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
+                      key={assistant.id}
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.5, delay: index * 0.1 }}
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
                   >
-                    <Button
-                      variant={activeAssistant.id === assistant.id ? "financial" : "outline"}
-                      className="w-full p-4 h-auto flex flex-col items-start space-y-2"
-                      onClick={() => switchAssistant(assistant)}
+                    <Card
+                        className={`financial-card cursor-pointer transition-all duration-300 ${
+                            isSelected
+                                ? `ring-2 ring-primary ${assistant.borderColor} shadow-lg`
+                                : 'hover:shadow-md'
+                        }`}
+                        onClick={() => {
+                          setSelectedAssistant(assistant.id);
+                          setMessages([]);
+                        }}
                     >
-                      <div className="flex items-center space-x-2 w-full">
-                        <span className="text-2xl">{assistant.emoji}</span>
-                        <div className="text-left flex-1">
-                          <div className="font-semibold">{assistant.name}</div>
-                          <div className="text-xs opacity-75">{assistant.personality}</div>
+                      <CardHeader className="text-center pb-4">
+                        <div className={`w-16 h-16 rounded-full ${assistant.bgColor} mx-auto mb-4 flex items-center justify-center relative overflow-hidden`}>
+                          <div className={`absolute inset-0 bg-gradient-to-br ${assistant.color} opacity-20`}></div>
+                          <IconComponent className={`h-8 w-8 ${assistant.textColor} relative z-10`} />
                         </div>
-                      </div>
-                      <div className="text-xs text-left opacity-75 line-clamp-2">
-                        {assistant.description}
-                      </div>
-                      <div className="flex flex-wrap gap-1 w-full">
-                        {assistant.expertise.slice(0, 2).map((skill) => (
-                          <Badge key={skill} variant="outline" className="text-xs">
-                            {skill}
+
+                        <CardTitle className="text-xl mb-2">{assistant.name}</CardTitle>
+                        <div className="space-y-2">
+                          <p className="text-sm text-muted-foreground">{assistant.description}</p>
+                          <Badge variant="outline" className="text-xs">
+                            {assistant.subtitle}
                           </Badge>
-                        ))}
-                      </div>
-                    </Button>
+                        </div>
+                      </CardHeader>
+
+                      {isSelected && (
+                          <CardContent className="pt-0">
+                            <div className={`text-center py-2 px-4 rounded-lg bg-gradient-to-r ${assistant.color} text-white text-sm font-medium`}>
+                              Active Assistant
+                            </div>
+                          </CardContent>
+                      )}
+                    </Card>
                   </motion.div>
-                ))}
-              </CardContent>
-            </Card>
+              );
+            })}
           </motion.div>
 
           {/* Chat Interface */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-            className="lg:col-span-3"
-          >
-            <Card className="financial-card h-[600px] flex flex-col">
-              {/* Chat Header */}
-              <CardHeader className="border-b border-border">
-                <div className="flex items-center space-x-4">
-                  <Avatar className="h-12 w-12">
-                    <AvatarFallback className="text-2xl">
-                      {activeAssistant.emoji}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="flex-1">
-                    <CardTitle className="flex items-center space-x-2">
-                      <span>{activeAssistant.name}</span>
-                      <Badge variant="outline">{activeAssistant.personality}</Badge>
-                    </CardTitle>
-                    <p className="text-sm text-muted-foreground">
-                      {activeAssistant.description}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap gap-1">
-                    {activeAssistant.expertise.slice(0, 3).map((skill) => (
-                      <Badge key={skill} className="text-xs">
-                        {skill}
+          {selectedAssistant && (
+              <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.6, delay: 0.2 }}
+              >
+                <Card className="financial-card">
+                  <CardHeader className="pb-4">
+                    <CardTitle className="flex items-center justify-between">
+                      <div className="flex items-center space-x-3">
+                        <div className={`w-10 h-10 rounded-full ${assistants.find(a => a.id === selectedAssistant)?.bgColor} flex items-center justify-center`}>
+                          {(() => {
+                            const assistant = assistants.find(a => a.id === selectedAssistant);
+                            const IconComponent = assistant?.icon;
+                            return IconComponent ? <IconComponent className={`h-5 w-5 ${assistant.textColor}`} /> : null;
+                          })()}
+                        </div>
+                        <div>
+                          <h3 className="text-lg font-semibold">
+                            {assistants.find(a => a.id === selectedAssistant)?.name}
+                          </h3>
+                          <p className="text-sm text-muted-foreground">
+                            {assistants.find(a => a.id === selectedAssistant)?.subtitle}
+                          </p>
+                        </div>
+                      </div>
+                      <Badge variant="outline" className="flex items-center space-x-1">
+                        <Bot className="h-3 w-3" />
+                        <span>AI Powered</span>
                       </Badge>
-                    ))}
-                  </div>
-                </div>
-              </CardHeader>
+                    </CardTitle>
+                  </CardHeader>
 
-              {/* Chat Messages */}
-              <CardContent className="flex-1 p-0">
-                <ScrollArea className="h-full p-6">
-                  <div className="space-y-4">
-                    {(messages[activeAssistant.id] || []).map((message) => (
-                      <motion.div
-                        key={message.id}
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.3 }}
-                        className={`flex ${message.sender === 'user' ? 'justify-end' : 'justify-start'}`}
-                      >
-                        <div className={`flex items-start space-x-2 max-w-[80%] ${
-                          message.sender === 'user' ? 'flex-row-reverse space-x-reverse' : ''
-                        }`}>
-                          <Avatar className="h-8 w-8 flex-shrink-0">
-                            <AvatarFallback className="text-sm">
-                              {message.sender === 'user' ? '👤' : activeAssistant.emoji}
-                            </AvatarFallback>
-                          </Avatar>
-                          <div
-                            className={`p-3 rounded-lg ${
-                              message.sender === 'user'
-                                ? 'bg-primary text-primary-foreground'
-                                : 'bg-muted'
-                            }`}
-                          >
-                            <p className="text-sm whitespace-pre-wrap">{message.text}</p>
-                            <p className="text-xs opacity-70 mt-1">
-                              {message.timestamp.toLocaleTimeString()}
+                  <CardContent>
+                    {/* Messages Area */}
+                    <div className="h-96 overflow-y-auto border border-border rounded-lg p-4 mb-4 bg-muted/20 space-y-4">
+                      {messages.length === 0 && (
+                          <div className="text-center py-8 text-muted-foreground">
+                            <MessageCircle className="h-12 w-12 mx-auto mb-4 opacity-40" />
+                            <p className="text-lg mb-2">Start a conversation</p>
+                            <p className="text-sm">
+                              Ask about business strategy, financial planning, or growth tactics
                             </p>
                           </div>
-                        </div>
-                      </motion.div>
-                    ))}
-                    
-                    {(isTyping || isConnecting) && (
-                      <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        className="flex justify-start"
-                      >
-                        <div className="flex items-start space-x-2">
-                          <Avatar className="h-8 w-8">
-                            <AvatarFallback className="text-sm">
-                              {activeAssistant.emoji}
-                            </AvatarFallback>
-                          </Avatar>
-                          <div className="bg-muted p-3 rounded-lg">
-                            <div className="flex items-center space-x-2">
+                      )}
+
+                      {messages.map((msg, idx) => (
+                          <motion.div
+                              key={idx}
+                              initial={{ opacity: 0, y: 10 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              transition={{ duration: 0.3 }}
+                              className={`flex ${msg.sender === "user" ? "justify-end" : "justify-start"}`}
+                          >
+                            <div
+                                className={`max-w-[75%] p-3 rounded-lg text-sm leading-relaxed ${
+                                    msg.sender === "user"
+                                        ? "bg-primary text-white shadow-md"
+                                        : "bg-slate-100 text-slate-800 border border-slate-200 shadow-sm"
+                                }`}
+                            >
+                              {msg.text}
+                            </div>
+                          </motion.div>
+                      ))}
+
+                      {isTyping && (
+                          <div className="flex justify-start">
+                            <div className="bg-slate-100 border border-slate-200 p-3 rounded-lg text-sm flex items-center space-x-2">
                               <div className="flex space-x-1">
-                                <div className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce"></div>
-                                <div className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
-                                <div className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
+                                <div className="w-2 h-2 bg-slate-400 rounded-full animate-bounce"></div>
+                                <div className="w-2 h-2 bg-slate-400 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
+                                <div className="w-2 h-2 bg-slate-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
                               </div>
-                              {isConnecting && (
-                                <span className="text-xs text-muted-foreground">
-                                  OpenAI thinking...
-                                </span>
-                              )}
+                              <span className="text-slate-600">AI is thinking...</span>
                             </div>
                           </div>
-                        </div>
-                      </motion.div>
-                    )}
-                  </div>
-                </ScrollArea>
-              </CardContent>
+                      )}
+                    </div>
 
-              {/* Chat Input */}
-              <div className="border-t border-border p-4">
-                <div className="flex space-x-2">
-                  <Input
-                    placeholder={`Ask ${activeAssistant.name} anything about your finances...`}
-                    value={currentMessage}
-                    onChange={(e) => setCurrentMessage(e.target.value)}
-                    onKeyPress={handleKeyPress}
-                    disabled={isTyping}
-                    className="flex-1"
-                  />
-                  <Button 
-                    onClick={sendMessage} 
-                    disabled={!currentMessage.trim() || isTyping || isConnecting}
-                    variant="financial"
-                  >
-                    <Send className="h-4 w-4" />
-                  </Button>
-                </div>
-                <p className="text-xs text-muted-foreground mt-2">
-                  Press Enter to send • {isConnecting ? 'OpenAI is thinking...' : `Powered by OpenAI GPT-4 • ${openAIService.isConfigured() ? 'Connected' : 'Not configured'}`}
-                </p>
-              </div>
-            </Card>
+                    {/* Input Area */}
+                    <div className="flex space-x-2">
+                      <Input
+                          value={input}
+                          onChange={(e) => setInput(e.target.value)}
+                          onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && sendMessage()}
+                          placeholder="Ask about finance, strategy, growth..."
+                          disabled={isTyping}
+                          className="flex-1"
+                      />
+                      <Button
+                          onClick={sendMessage}
+                          disabled={!input.trim() || isTyping}
+                          className="px-4"
+                      >
+                        <Send className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              </motion.div>
+          )}
+
+          {/* Feature Highlights */}
+          <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.3 }}
+              className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6"
+          >
+            {[
+              {
+                icon: Zap,
+                title: "Real-time Responses",
+                description: "Instant AI-powered insights from Groq's lightning-fast inference"
+              },
+              {
+                icon: Users,
+                title: "Multiple Perspectives",
+                description: "Three distinct AI personalities offering diverse business viewpoints"
+              },
+              {
+                icon: Brain,
+                title: "Context Aware",
+                description: "AI assistants trained specifically for financial and business contexts"
+              }
+            ].map((feature, index) => (
+                <Card key={feature.title} className="financial-card text-center">
+                  <CardContent className="p-6">
+                    <feature.icon className="h-10 w-10 text-primary mx-auto mb-4" />
+                    <h3 className="text-lg font-semibold mb-2">{feature.title}</h3>
+                    <p className="text-sm text-muted-foreground">{feature.description}</p>
+                  </CardContent>
+                </Card>
+            ))}
           </motion.div>
         </div>
-
-        {/* Assistant Features */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.3 }}
-          className="mt-12"
-        >
-          <Card className="financial-card">
-            <CardHeader>
-              <CardTitle className="text-center">Why Choose AI Financial Assistants?</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                <div className="text-center">
-                  <Zap className="h-12 w-12 text-chart-1 mx-auto mb-4" />
-                  <h3 className="text-lg font-semibold mb-2">Instant Responses</h3>
-                  <p className="text-muted-foreground">Get immediate answers to your financial questions, 24/7 availability</p>
-                </div>
-                <div className="text-center">
-                  <TrendingUp className="h-12 w-12 text-chart-2 mx-auto mb-4" />
-                  <h3 className="text-lg font-semibold mb-2">Expert Knowledge</h3>
-                  <p className="text-muted-foreground">Each assistant specializes in different aspects of financial management</p>
-                </div>
-                <div className="text-center">
-                  <Heart className="h-12 w-12 text-chart-3 mx-auto mb-4" />
-                  <h3 className="text-lg font-semibold mb-2">Personalized Advice</h3>
-                  <p className="text-muted-foreground">Get advice tailored to your unique situation and business goals</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
       </div>
-    </div>
   );
-}
+};
+
+export default AssistantsPage;

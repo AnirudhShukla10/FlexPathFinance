@@ -36,10 +36,8 @@ const apiIntegrations = [
 ];
 
 const teamMembers = [
-  { name: "Alex Rodriguez", role: "Full Stack Developer", expertise: "React, Three.js, Backend APIs" },
-  { name: "Sarah Chen", role: "AI/ML Engineer", expertise: "OpenAI Integration, Financial Models" },
-  { name: "Michael Kumar", role: "3D Graphics Specialist", expertise: "Three.js, Data Visualization" },
-  { name: "Emily Watson", role: "UX Designer", expertise: "Financial UX, Interactive Design" },
+  { name: "Anirudh Shukla", role: "Full Stack Developer", expertise: "React, Three.js, Backend APIs" },
+  { name: "P Sri Raaga", role: "AI/ML Engineer", expertise: "OpenAI Integration, Financial Models" },
 ];
 
 export default function About() {
@@ -56,7 +54,7 @@ export default function About() {
           className="text-center mb-12"
         >
           <h1 className="text-4xl md:text-5xl font-bold mb-4 gradient-text">
-            About CFO Helper
+            About Flexpath Finance
           </h1>
           <p className="text-xl text-muted-foreground max-w-3xl mx-auto">
             Built by DeepFriedLearning team for HackWithHyderabad Hackathon
@@ -104,7 +102,7 @@ export default function About() {
                   <span className="font-semibold">Built for HackWithHyderabad</span>
                 </div>
                 <p className="text-muted-foreground max-w-2xl mx-auto">
-                  This comprehensive CFO Helper application was developed during the HackWithHyderabad hackathon, 
+                  This comprehensive Flexpath Finance application was developed during the HackWithHyderabad hackathon,
                   showcasing advanced 3D visualizations, AI integration, and real-time financial modeling capabilities.
                 </p>
               </div>
@@ -328,13 +326,13 @@ export default function About() {
                   <h3 className="font-semibold mb-4">Project Information</h3>
                   <div className="space-y-3">
                     <Button variant="outline" className="w-full justify-start" asChild>
-                      <a href="https://hackwithhyderabad.com" target="_blank" rel="noopener noreferrer">
+                      <a href="https://devnovate.co/event/hack-with-hyderabad-2025" target="_blank" rel="noopener noreferrer">
                         <Trophy className="h-4 w-4 mr-2" />
                         HackWithHyderabad Official Site
                       </a>
                     </Button>
                     <Button variant="outline" className="w-full justify-start" asChild>
-                      <a href="https://github.com/deepfriedlearning" target="_blank" rel="noopener noreferrer">
+                      <a href="https://github.com/AnirudhShukla1" target="_blank" rel="noopener noreferrer">
                         <Github className="h-4 w-4 mr-2" />
                         Team GitHub Organization
                       </a>
@@ -363,7 +361,7 @@ export default function About() {
 
               <div className="mt-8 p-6 bg-gradient-primary/10 rounded-lg border border-primary/20">
                 <div className="text-center">
-                  <h3 className="text-lg font-semibold mb-2">Built with ❤️ by Team DeepFriedLearning</h3>
+                  <h3 className="text-lg font-semibold mb-2"> by Team DeepFriedLearning</h3>
                   <p className="text-muted-foreground">
                     A comprehensive financial intelligence platform combining cutting-edge 3D visualizations, 
                     AI-powered insights, and real-time market data for modern CFOs and financial professionals.

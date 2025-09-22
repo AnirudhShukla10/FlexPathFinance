@@ -65,7 +65,7 @@ export default function Home() {
             animate={{ scale: 1 }}
             transition={{ duration: 0.8, delay: 0.2 }}
           >
-            CFO Helper
+            Flexpath Finance
           </motion.h1>
           
           <motion.p 
